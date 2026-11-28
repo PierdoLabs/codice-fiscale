@@ -6,6 +6,8 @@ Tutte le modifiche rilevanti sono elencate qui, in inglese e in italiano. Il for
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-11-28
+
 ### Added / Aggiunto
 
 - English documentation: `README.md` and `docs/ALGORITHM.md` (the Italian versions are now `README.it.md` and `docs/ALGORITHM.it.md`). / Documentazione in inglese: `README.md` e `docs/ALGORITHM.md` (le versioni italiane ora sono `README.it.md` e `docs/ALGORITHM.it.md`).
@@ -34,6 +36,7 @@ Tutte le modifiche rilevanti sono elencate qui, in inglese e in italiano. Il for
 
 - First release: generation, validation and decoding of the fiscal code, including people born abroad, with the ANPR historical register of municipalities and foreign states, strict omocodia handling and `suggestNames()`. / Prima versione: generazione, validazione e decodifica del codice fiscale, anche per i nati all'estero, con l'archivio storico ANPR di comuni e stati esteri, gestione rigorosa dell'omocodia e `suggestNames()`.
 
-[Unreleased]: https://github.com/PierdoLabs/codice-fiscale/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/PierdoLabs/codice-fiscale/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/PierdoLabs/codice-fiscale/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/PierdoLabs/codice-fiscale/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/PierdoLabs/codice-fiscale/releases/tag/v1.0.0

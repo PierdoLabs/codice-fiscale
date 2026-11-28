@@ -4,11 +4,16 @@
     "type": "library",
     "license": "MIT",
     "keywords": ["codice fiscale", "codicefiscale", "fiscal code", "italia", "belfiore", "comuni", "validation", "generation"],
+    "homepage": "https://github.com/PierdoLabs/codice-fiscale",
     "authors": [
         {
             "name": "Pierdomenico Guarnieri"
         }
     ],
+    "support": {
+        "issues": "https://github.com/PierdoLabs/codice-fiscale/issues",
+        "source": "https://github.com/PierdoLabs/codice-fiscale"
+    },
     "require": {
         "php": ">=7.4",
         "ext-ctype": "*",
@@ -18,7 +23,8 @@
         "pierdolabs/codice-fiscale-names": "Dizionario di nomi e cognomi (~24 MB) necessario per CodiceFiscale::suggestNames()"
     },
     "require-dev": {
-        "phpunit/phpunit": "^9.6 || ^10.5 || ^11.0"
+        "phpunit/phpunit": "^9.6 || ^10.5 || ^11.0",
+        "pierdolabs/codice-fiscale-names": "^1.0"
     },
     "autoload": {
         "psr-4": {

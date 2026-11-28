@@ -228,7 +228,7 @@ CodiceFiscale::suggestNames('SPSMGR78C55F839X', 5);
 | SSB | Norvegia | nati per nome dal 1880 e cognomi | CC BY 4.0, Statistics Norway |
 | SCB | Svezia | popolazione per nome d'uso e cognome (2020) | CC BY 4.0, Statistics Sweden |
 | ONS | Inghilterra e Galles | nati per nome dal 1996 | Open Government Licence v3.0, Source: ONS |
-| Statistik Austria | Austria | tutti i nomi dei nati dal 1984 | CC BY 4.0, Quelle: Statistik Austria |
+| Statistik Austria | Austria | tutti i nomi dei nati dal 1984 | condizioni d'uso di Statistik Austria, "Fonte: STATISTIK AUSTRIA; dati elaborati" |
 | UCI Gender by Name (DOI 10.24432/C55G7X) | USA, Canada, Australia | nati per nome: SSA 1880–2019, British Columbia, Australia | CC BY 4.0 |
 
 Fonti escluse:

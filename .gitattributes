@@ -4,3 +4,4 @@
 /.gitignore export-ignore
 /benchmark export-ignore
 /examples export-ignore
+/.github export-ignore

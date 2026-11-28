@@ -27,7 +27,7 @@ function nameSources(): array
         'SSB, fornavn nyfødte 1880- og etternavn (CC BY 4.0)' => 'sourceSsb',
         'SCB, tilltalsnamn och efternamn 2020 (CC BY 4.0)' => 'sourceScb',
         'ONS, baby names England and Wales 1996- (OGL v3)' => 'sourceOns',
-        'Statistik Austria, Vornamen der Geborenen 1984- (CC BY 4.0)' => 'sourceStatistikAustria',
+        'Statistik Austria, Vornamen der Geborenen 1984- (uso libero con fonte)' => 'sourceStatistikAustria',
         'UCI Gender by Name: SSA, Canada BC, Australia (CC BY 4.0)' => 'sourceUci',
     ];
 }

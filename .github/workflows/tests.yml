@@ -1,0 +1,31 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  phpunit:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, json
+          coverage: none
+
+      # composer.lock non è nel repository: ogni versione di PHP risolve la sua PHPUnit (9.6, 10.5 o 11)
+      - run: composer update --no-interaction --no-progress --prefer-dist
+
+      # Il pacchetto dei nomi è in require-dev: se manca, il test di suggestNames verrebbe saltato
+      - run: php -r 'require "vendor/autoload.php"; exit(PierdoLabs\CodiceFiscale\Names::isAvailable() ? 0 : 1);'
+
+      - run: composer test

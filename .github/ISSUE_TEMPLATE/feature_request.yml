@@ -1,0 +1,38 @@
+name: Feature request / Richiesta di funzionalità
+description: Propose a new feature or an improvement / Proponi una nuova funzionalità o un miglioramento
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **EN** For open-ended ideas, start a discussion in [Ideas](https://github.com/orgs/PierdoLabs/discussions/categories/ideas) first.
+
+        **IT** Per idee ancora da definire, apri prima una discussione in [Ideas](https://github.com/orgs/PierdoLabs/discussions/categories/ideas).
+
+        You can write in English or Italian. / Puoi scrivere in italiano o in inglese.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Problema
+      description: What are you trying to do, and why is it hard today? / Cosa vuoi fare, e perché oggi è difficile?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal / Proposta
+      description: How should it work? An example of the API is welcome. / Come dovrebbe funzionare? Un esempio di API è benvenuto.
+      render: php
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives / Alternative
+      description: Other solutions or workarounds you considered. / Altre soluzioni o scorciatoie che hai valutato.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution / Contributo
+      options:
+        - label: I'd like to implement it myself / Vorrei implementarla io

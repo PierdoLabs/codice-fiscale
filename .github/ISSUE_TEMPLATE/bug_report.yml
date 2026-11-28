@@ -1,0 +1,71 @@
+name: Bug report / Segnalazione di bug
+description: Something does not work as expected / Qualcosa non funziona come dovrebbe
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **EN** Please use invented data only: never paste real fiscal codes, names or other personal data. For security vulnerabilities, follow the [security policy](https://github.com/PierdoLabs/codice-fiscale/blob/main/SECURITY.md) instead.
+
+        **IT** Usa solo dati inventati: non incollare mai codici fiscali, nomi o altri dati personali reali. Per le vulnerabilità di sicurezza segui invece la [politica di sicurezza](https://github.com/PierdoLabs/codice-fiscale/blob/main/SECURITY.md).
+
+        You can write in English or Italian. / Puoi scrivere in italiano o in inglese.
+  - type: input
+    id: version
+    attributes:
+      label: Library version / Versione della libreria
+      description: "composer show pierdolabs/codice-fiscale"
+      placeholder: "1.0.1"
+    validations:
+      required: true
+  - type: input
+    id: php
+    attributes:
+      label: PHP version / Versione di PHP
+      description: "php -v"
+      placeholder: "8.3.14"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Ambito
+      options:
+        - generate
+        - validate / isValid
+        - decode
+        - matchesName / omocodes / baseCode
+        - suggestNames
+        - Places (byCode / search)
+        - Data (places.json) / Dati (places.json)
+        - Other / Altro
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened / Cosa è successo
+      description: A clear description of the bug. / Una descrizione chiara del bug.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal example / Esempio minimo
+      description: The smallest code that shows the problem. / Il codice più breve che mostra il problema.
+      render: php
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result / Risultato atteso
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result / Risultato ottenuto
+      description: Include the full error message, if any. / Includi il messaggio d'errore completo, se c'è.
+    validations:
+      required: true

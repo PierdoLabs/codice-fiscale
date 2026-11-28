@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # Aggiorna le versioni delle action usate dalla CI (actions/checkout, setup-php)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci

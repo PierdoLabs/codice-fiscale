@@ -1,101 +1,103 @@
-# Codice fiscale: specifica per l'implementazione
+# Codice fiscale: implementation specification
 
-Specifica indipendente dal linguaggio, ricavata dal DM 23/12/1976 e dalle regole dell'Agenzia delle Entrate. Basta questo documento, insieme a `data/places.json` e `tests/vectors.json`, per portare la libreria in un altro linguaggio.
+**English** · [Italiano](ALGORITHM.it.md)
 
-## Struttura (16 caratteri)
+A language-independent specification, derived from DM 23/12/1976 and the rules of the Agenzia delle Entrate (Italian Revenue Agency). This document, together with `data/places.json` and `tests/vectors.json`, is all you need to port the library to another language.
 
-| Posizione (0-based) | Lunghezza | Contenuto |
+## Structure (16 characters)
+
+| Position (0-based) | Length | Content |
 |---|---|---|
-| 0-2   | 3 | cognome |
-| 3-5   | 3 | nome |
-| 6-7   | 2 | anno di nascita (ultime 2 cifre) |
-| 8     | 1 | mese di nascita |
-| 9-10  | 2 | giorno di nascita, +40 per le donne |
-| 11-14 | 4 | codice catastale (Belfiore) del comune, oppure `Z###` per uno stato estero |
-| 15    | 1 | carattere di controllo |
+| 0-2   | 3 | surname |
+| 3-5   | 3 | first name |
+| 6-7   | 2 | year of birth (last 2 digits) |
+| 8     | 1 | month of birth |
+| 9-10  | 2 | day of birth, +40 for women |
+| 11-14 | 4 | cadastral (Belfiore) code of the municipality, or `Z###` for a foreign state |
+| 15    | 1 | check character |
 
-Espressione regolare (dopo il passaggio a maiuscolo):
+Regular expression (after converting to upper case):
 
 ```
 ^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$
 ```
 
-## Normalizzazione del testo
+## Text normalization
 
-1. Le lettere accentate o speciali diventano la lettera base: `À→A`, `É→E`, `Ñ→N`, `ß→SS`, `Æ→AE`, `Œ→OE` (la tabella completa è `TRANSLITERATION` in `src/CodiceFiscale.php`).
-2. Tutto in maiuscolo.
-3. Si scarta tutto ciò che non è una lettera `A-Z`: spazi, apostrofi, trattini.
+1. Accented or special letters become the base letter: `À→A`, `É→E`, `Ñ→N`, `ß→SS`, `Æ→AE`, `Œ→OE` (the full table is `TRANSLITERATION` in `src/CodiceFiscale.php`).
+2. Everything to upper case.
+3. Everything that is not a letter `A-Z` is dropped: spaces, apostrophes, hyphens.
 
-Vocali: `AEIOU`. Consonanti: tutte le altre lettere, `X`, `Y`, `J`, `K` e `W` comprese.
+Vowels: `AEIOU`. Consonants: every other letter, including `X`, `Y`, `J`, `K` and `W`.
 
-## Cognome
+## Surname
 
-Si prendono le consonanti nell'ordine in cui compaiono, poi le vocali, poi `XXX`. Il codice sono i primi 3 caratteri.
+Take the consonants in the order they appear, then the vowels, then `XXX`. The code is the first 3 characters.
 
 - `ROSSI` → `RSS`
 - `FO` → `FOX`
 - `D'ANNUNZIO` → `DNN`
 
-## Nome
+## First name
 
-Con 4 o più consonanti si prendono la 1ª, la 3ª e la 4ª. Altrimenti si applica la regola del cognome.
+With 4 or more consonants, take the 1st, 3rd and 4th. Otherwise apply the surname rule.
 
-- `GIANFRANCO` (consonanti G N F R N C) → `GFR`
+- `GIANFRANCO` (consonants G N F R N C) → `GFR`
 - `MARIO` → `MRA`
 
-## Data e sesso
+## Date and sex
 
-- Anno: le ultime 2 cifre.
-- Mese: `ABCDEHLMPRST` per gennaio…dicembre.
-- Giorno: 2 cifre. Per le donne si aggiunge 40, per cui le donne vanno da 41 a 71.
+- Year: the last 2 digits.
+- Month: `ABCDEHLMPRST` for January…December.
+- Day: 2 digits. For women add 40, so women range from 41 to 71.
 
-## Carattere di controllo
+## Check character
 
-Si sommano i valori dei primi 15 caratteri: le posizioni pari (0, 2, 4, … cioè la 1ª, la 3ª, …) usano la tabella DISPARI, le altre la tabella PARI. Il carattere è `chr(65 + somma % 26)`.
+Add up the values of the first 15 characters: even positions (0, 2, 4, …, that is the 1st, 3rd, …) use the ODD table, the others use the EVEN table. The character is `chr(65 + sum % 26)`.
 
-Tabella PARI: `0-9` valgono 0-9, `A-Z` valgono 0-25.
+EVEN table: `0-9` are worth 0-9, `A-Z` are worth 0-25.
 
-Tabella DISPARI (una cifra vale quanto la lettera corrispondente: `0`=`A`, `1`=`B`, …, `9`=`J`):
+ODD table (a digit is worth as much as the matching letter: `0`=`A`, `1`=`B`, …, `9`=`J`):
 
 ```
 A/0=1  B/1=0  C/2=5  D/3=7  E/4=9  F/5=13 G/6=15 H/7=17 I/8=19 J/9=21
 K=2  L=4  M=18 N=20 O=11 P=3  Q=6  R=8  S=12 T=14 U=16 V=10 W=22 X=25 Y=24 Z=23
 ```
 
-Il controllo si calcola sul codice così com'è, anche quando è omocodico.
+The check character is computed on the code as it is, even when it is omocodic.
 
 ## Omocodia
 
-Quando due persone avrebbero lo stesso codice, l'Agenzia sostituisce le cifre con lettere, `0123456789` → `LMNPQRSTUV`. Le sostituzioni seguono questo ordine fisso di posizioni (0-based), da destra a sinistra: **14, 13, 12, 10, 9, 7, 6**. Il livello di omocodia è il numero di cifre sostituite (da 0 a 7).
+When two people would get the same code, the Agency replaces digits with letters, `0123456789` → `LMNPQRSTUV`. Substitutions follow this fixed order of positions (0-based), from right to left: **14, 13, 12, 10, 9, 7, 6**. The omocodia level is the number of replaced digits (0 to 7).
 
-Regola di validità: scorrendo le posizioni in quell'ordine, una cifra non può comparire prima di una lettera. Per esempio `RSSMRA8NA01H501U` non è valido: la posizione 7 è sostituita mentre la 14 non lo è.
+Validity rule: going through the positions in that order, a digit cannot come before a letter. For example `RSSMRA8NA01H501U` is not valid: position 7 is replaced while 14 is not.
 
-Per decodificare si riportano a cifre le lettere che si trovano nelle posizioni omocodiche. Il codice base così ottenuto ha bisogno di un nuovo carattere di controllo, ricalcolato.
+To decode, turn the letters in omocodic positions back into digits. The base code obtained this way needs a new, recomputed check character.
 
-## Validazione
+## Validation
 
-I controlli e i codici di errore sono questi:
+The checks and error codes are:
 
-1. `EMPTY`: la stringa è vuota.
-2. `LENGTH`: la lunghezza è diversa da 16.
-3. `FORMAT`: la stringa non rispetta la regex. Se uno di questi primi tre controlli fallisce, la validazione si ferma lì.
-4. `OMOCODIA`: le sostituzioni non seguono l'ordine.
-5. `CHECK_CHAR`: il carattere di controllo è errato.
-6. `SURNAME` / `NAME`: la tripletta non ha la forma `consonanti* vocali* X*`. Esempio: `AXA`.
-7. `DATE`: non esiste una data valida (vedi il secolo, qui sotto).
-8. `PLACE`: il codice catastale non è nell'archivio. Si può sostituire il controllo con un validatore personalizzato.
+1. `EMPTY`: the string is empty.
+2. `LENGTH`: the length is not 16.
+3. `FORMAT`: the string does not match the regex. If one of these first three checks fails, validation stops there.
+4. `OMOCODIA`: the substitutions are out of order.
+5. `CHECK_CHAR`: the check character is wrong.
+6. `SURNAME` / `NAME`: the triplet does not have the form `consonants* vowels* X*`. Example: `AXA`.
+7. `DATE`: there is no valid date (see the century, below).
+8. `PLACE`: the cadastral code is not in the register. The check can be replaced with a custom validator.
 
-## Secolo
+## Century
 
-Il codice riporta l'anno su 2 cifre. Si prova `2000+yy`, poi `1900+yy`, e si scartano le date future e quelle inesistenti (29 febbraio in un anno non bisestile). Fra i candidati vince il primo in cui il codice catastale era valido alla data di nascita. Se nessuno lo è, vince il primo candidato.
+The code gives the year in 2 digits. Try `2000+yy`, then `1900+yy`, and drop future dates and dates that do not exist (29 February in a non-leap year). Among the candidates, the first one where the cadastral code was valid on the date of birth wins. If none is, the first candidate wins.
 
-Il limite è intrinseco: senza altre informazioni una persona nata 100 o più anni fa viene decodificata come nata nel secolo successivo. Fa eccezione il caso in cui il comune non esisteva più, che il controllo sulla validità del luogo risolve.
+The limitation is inherent: without other information, a person born 100 or more years ago is decoded as born in the following century. The exception is when the municipality no longer existed, which the place validity check resolves.
 
-## Nome e cognome
+## First name and surname
 
-Dal codice non si possono ricostruire nome e cognome. Si può solo verificare che un nome dato produca la stessa tripletta (`matchesName`).
+The first name and surname cannot be rebuilt from the code. You can only check that a given name produces the same triplet (`matchesName`).
 
-## Archivio luoghi (`data/places.json`)
+## Places register (`data/places.json`)
 
 ```json
 { "H501": [["ROMA", "RM", "1884-09-11", "9999-12-31", [], null]],
@@ -104,12 +106,12 @@ Dal codice non si possono ricostruire nome e cognome. Si può solo verificare ch
   "Z112": [["GERMANIA", null, "1900-01-01", "9999-12-31", ["GERMANY"], "DEU"]] }
 ```
 
-Ogni riga ha 6 campi: `[denominazione, provincia|null, valido_dal, valido_al, alias[], iso3|null]`. I periodi sono ordinati per data. Una provincia `null` indica uno stato estero, i cui codici iniziano con `Z`.
+Each row has 6 fields: `[name, province|null, valid_from, valid_to, aliases[], iso3|null]`. Periods are sorted by date. A `null` province means a foreign state, whose codes start with `Z`.
 
-Fonti:
+Sources:
 
-- comuni: ANPR, archivio storico, comuni soppressi compresi;
-- stati esteri: ANPR, tabella 2;
-- stati cessati: `data/stati-cessati.csv`.
+- municipalities: ANPR, historical register, abolished municipalities included;
+- foreign states: ANPR, table 2;
+- former states: `data/stati-cessati.csv`.
 
-Il file si rigenera con `php bin/update-data.php`.
+The file is rebuilt with `php bin/update-data.php`.

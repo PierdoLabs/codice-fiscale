@@ -3,22 +3,52 @@
 namespace PierdoLabs\CodiceFiscale;
 
 /**
- * Archivio comuni italiani (anche soppressi) e stati esteri (anche cessati).
+ * Archive of Italian municipalities (including suppressed ones) and foreign countries
+ * (including former ones).
  *
- * Formato di data/places.json (language-agnostic):
- *   { "<codice>": [ [denominazione, provincia|null, valido_dal, valido_al, [alias...], iso3|null], ... ] }
- * Il file viene caricato una sola volta, alla prima richiesta.
+ * Format of data/places.json (language-agnostic):
+ *   { "<code>": [ [name, province|null, valid_from, valid_to, [alias...], iso3|null], ... ] }
+ * The file is loaded only once, on first use.
+ *
+ * @package PierdoLabs\CodiceFiscale
+ * @author  Pierdomenico Guarnieri <dev.pierdoguarnieri@gmail.com>
+ *
+ * @see Place Validity period of a place returned by the archive.
+ *
+ * @copyright 2026 Pierdomenico Guarnieri
+ * @license   https://opensource.org/licenses/MIT MIT License
+ * @link      https://github.com/PierdoLabs/codice-fiscale
  */
 final class Places
 {
-    /** @var string|null */
+    /**
+     * Alternative data file set with setDataFile(); null = bundled data/places.json.
+     *
+     * @var string|null
+     */
     private static $file;
-    /** @var array<string, array>|null */
+
+    /**
+     * Raw archive data, loaded lazily.
+     *
+     * @var array<string, array>|null cadastral code => validity periods
+     */
     private static $data;
-    /** @var array<string, string[]>|null nome normalizzato => codici */
+
+    /**
+     * Name index, built lazily.
+     *
+     * @var array<string, string[]>|null normalized name => cadastral codes
+     */
     private static $index;
 
-    /** Usa un file dati alternativo (stesso formato di data/places.json). */
+    /**
+     * Uses an alternative data file (same format as data/places.json).
+     *
+     * @param string|null $path path to the JSON file, null to restore the bundled one
+     *
+     * @return void
+     */
     public static function setDataFile(?string $path): void
     {
         self::$file = $path;
@@ -27,9 +57,13 @@ final class Places
     }
 
     /**
-     * Tutti i periodi di validità di un codice catastale, dal più vecchio al più recente.
+     * Returns all the validity periods of a cadastral code, oldest first.
      *
-     * @return Place[]
+     * @param string $code cadastral (Belfiore) code, case-insensitive
+     *
+     * @return Place[] empty if the code is unknown
+     *
+     * @throws \RuntimeException if the data file cannot be read or is invalid
      */
     public static function all(string $code): array
     {
@@ -43,8 +77,17 @@ final class Places
     }
 
     /**
-     * Luogo per codice catastale. Con $date restituisce il periodo valido a quella data;
-     * se nessun periodo copre la data (o senza data) restituisce il più recente.
+     * Finds a place by cadastral code.
+     *
+     * With $date returns the period valid at that date; if no period covers the date
+     * (or without a date) returns the most recent one.
+     *
+     * @param string                  $code cadastral (Belfiore) code, case-insensitive
+     * @param \DateTimeInterface|null $date reference date
+     *
+     * @return Place|null null if the code is unknown
+     *
+     * @throws \RuntimeException if the data file cannot be read or is invalid
      */
     public static function byCode(string $code, ?\DateTimeInterface $date = null): ?Place
     {
@@ -62,17 +105,33 @@ final class Places
         return end($places);
     }
 
+    /**
+     * Tells whether a cadastral code is in the archive, regardless of its validity period.
+     *
+     * @param string $code cadastral (Belfiore) code, case-insensitive
+     *
+     * @return bool true if the code is known
+     *
+     * @throws \RuntimeException if the data file cannot be read or is invalid
+     */
     public static function exists(string $code): bool
     {
         return isset(self::data()[strtoupper($code)]);
     }
 
     /**
-     * Cerca per denominazione (comune o stato estero), case/accent-insensitive.
-     * $province filtra i comuni; usa 'EE' per cercare solo tra gli stati esteri.
-     * Con $date privilegia i luoghi validi a quella data.
+     * Searches by name (municipality or foreign country), case- and accent-insensitive.
      *
-     * @return Place[] un elemento per codice trovato
+     * $province filters the municipalities; use 'EE' to search only among foreign countries.
+     * With $date the places valid at that date are preferred.
+     *
+     * @param string                  $name     name to search for (official name or alias)
+     * @param string|null             $province province abbreviation, 'EE' for foreign countries only
+     * @param \DateTimeInterface|null $date     reference date
+     *
+     * @return Place[] one element per matching code
+     *
+     * @throws \RuntimeException if the data file cannot be read or is invalid
      */
     public static function search(string $name, ?string $province = null, ?\DateTimeInterface $date = null): array
     {
@@ -80,7 +139,7 @@ final class Places
         $province = $province === null || trim($province) === '' ? null : strtoupper(trim($province));
         $matches = [];
         foreach (self::index()[$key] ?? [] as $code) {
-            $found = null; // periodo valido alla data, altrimenti il più recente col nome cercato
+            $found = null; // period valid at the date, otherwise the most recent one with the searched name
             foreach (self::all($code) as $p) {
                 if ($province !== null && ($province === 'EE' ? !$p->isForeign() : $p->province !== $province)) {
                     continue;
@@ -107,13 +166,27 @@ final class Places
         return $matches;
     }
 
-    /** Normalizzazione usata per confrontare le denominazioni. */
+    /**
+     * Normalization used to compare place names: transliterated uppercase ASCII,
+     * runs of non-alphanumeric characters collapsed into a single space.
+     *
+     * @param string $name place name
+     *
+     * @return string normalized name
+     */
     public static function normalizeName(string $name): string
     {
         $s = CodiceFiscale::transliterate($name);
         return trim(preg_replace('/[^A-Z0-9]+/', ' ', $s));
     }
 
+    /**
+     * Returns the archive data, loading the JSON file on first use.
+     *
+     * @return array<string, array> cadastral code => validity periods
+     *
+     * @throws \RuntimeException if the data file cannot be read or is invalid
+     */
     private static function data(): array
     {
         if (self::$data === null) {
@@ -131,6 +204,13 @@ final class Places
         return self::$data;
     }
 
+    /**
+     * Returns the name index (official names and aliases), building it on first use.
+     *
+     * @return array<string, string[]> normalized name => cadastral codes
+     *
+     * @throws \RuntimeException if the data file cannot be read or is invalid
+     */
     private static function index(): array
     {
         if (self::$index === null) {

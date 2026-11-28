@@ -3,52 +3,108 @@
 namespace PierdoLabs\CodiceFiscale;
 
 /**
- * Dizionario opzionale di nomi e cognomi per proporre i nomi compatibili con le triplette di un
- * codice fiscale, ordinati per probabilità stimata.
+ * Optional dictionary of given names and surnames, used to suggest the names compatible with
+ * the triplets of a codice fiscale, sorted by estimated probability.
  *
- * I dati (~24 MB) sono nel pacchetto separato pierdolabs/codice-fiscale-names:
+ * The data (~24 MB) lives in the separate package pierdolabs/codice-fiscale-names:
  *   composer require pierdolabs/codice-fiscale-names
- * Contiene data/WLD.tsv (mondo), data/<ISO3>.tsv (paesi) e data/IT-<sigla>.tsv (province italiane).
- * Per ogni ambito ci sono due fonti: "wd" (persone su Wikidata) e "off" (statistiche ufficiali).
- * Si caricano solo i file che servono (mondo, paese e provincia di nascita), alla prima richiesta.
- * Formato e fonti in bin/build-names.php e bin/name-sources.php.
+ * It contains data/WLD.tsv (world), data/<ISO3>.tsv (countries) and data/IT-<abbr>.tsv (Italian provinces).
+ * Each scope has two sources: "wd" (people on Wikidata) and "off" (official statistics).
+ * Only the files needed (world, country and province of birth) are loaded, on first use.
+ * Format and sources are described in bin/build-names.php and bin/name-sources.php.
+ *
+ * @package PierdoLabs\CodiceFiscale
+ * @author  Pierdomenico Guarnieri <dev.pierdoguarnieri@gmail.com>
+ *
+ * @see CodiceFiscale::suggestNames() Suggests names and surnames for a codice fiscale.
+ *
+ * @copyright 2026 Pierdomenico Guarnieri
+ * @license   https://opensource.org/licenses/MIT MIT License
+ * @link      https://github.com/PierdoLabs/codice-fiscale
  */
 final class Names
 {
-    /** Peso delle statistiche ufficiali rispetto a Wikidata, e prima/dopo l'anno da cui partono. */
-    private const OFFICIAL_WEIGHT = 2.0;
-    private const OFFICIAL_WEIGHT_BEFORE = 0.5;
     /**
-     * Anno da cui partono i dati ufficiali sui nomi dei nati, dove non coprono tutto il '900
-     * (ISTAT 1999, ONS 1996, Statistik Austria 1984). Le fonti sulla popolazione residente
-     * (Spagna, Belgio, Svizzera, Svezia) coprono tutte le età.
+     * Weight of official statistics relative to Wikidata.
+     *
+     * @var float
+     */
+    private const OFFICIAL_WEIGHT = 2.0;
+
+    /**
+     * Weight of official statistics for births before the year they start from (see OFFICIAL_SINCE).
+     *
+     * @var float
+     */
+    private const OFFICIAL_WEIGHT_BEFORE = 0.5;
+
+    /**
+     * Year the official data on newborns' names starts from, where it does not cover the whole
+     * 20th century (ISTAT 1999, ONS 1996, Statistik Austria 1984). The sources on the resident
+     * population (Spain, Belgium, Switzerland, Sweden) cover all ages.
+     *
+     * @var array<string,int> ISO3 country code => first year
      */
     private const OFFICIAL_SINCE = ['ITA' => 1999, 'GBR' => 1996, 'AUT' => 1984];
-    /** Peso dei conteggi mondiali quando il paese ha dati propri. */
+
+    /**
+     * Weight of the world counts when the country has its own data.
+     *
+     * @var float
+     */
     private const WORLD_WEIGHT = 0.1;
 
-    /** @var string|null */
+    /**
+     * Data directory set with setDataDir(); null = automatic lookup.
+     *
+     * @var string|null
+     */
     private static $dir;
-    /** @var array<string, array<string,string>> paese => (chiave => riga grezza) */
+
+    /**
+     * Loaded data files.
+     *
+     * @var array<string, array<string,string>> scope (WLD, ISO3 or IT-<abbr>) => (key => raw line)
+     */
     private static $files = [];
 
-    /** Nome Composer del pacchetto con i dati. */
+    /**
+     * Composer name of the data package.
+     *
+     * @var string
+     */
     public const DATA_PACKAGE = 'pierdolabs/codice-fiscale-names';
 
-    /** Usa una cartella dati alternativa (stesso formato del pacchetto dati). null = ricerca automatica. */
+    /**
+     * Uses an alternative data directory (same format as the data package).
+     *
+     * @param string|null $dir path to the directory, null for automatic lookup
+     *
+     * @return void
+     */
     public static function setDataDir(?string $dir): void
     {
         self::$dir = $dir;
         self::$files = [];
     }
 
-    /** true se il pacchetto dati è installato (o è stata indicata una cartella valida). */
+    /**
+     * Tells whether the data package is installed (or a valid directory was set).
+     *
+     * @return bool true if the dictionary can be used
+     */
     public static function isAvailable(): bool
     {
         return self::findDir() !== null;
     }
 
-    /** Paesi (ISO3) con dati propri. */
+    /**
+     * Lists the countries that have their own data.
+     *
+     * @return string[] ISO 3166-1 alpha-3 codes
+     *
+     * @throws \RuntimeException if the data package is not installed
+     */
     public static function countries(): array
     {
         $out = [];
@@ -62,11 +118,16 @@ final class Names
     }
 
     /**
-     * Cognomi con la tripletta data, più probabili prima.
+     * Returns the surnames with the given triplet, most likely first.
      *
-     * @param string|null $country  ISO3 del paese di nascita (ITA per l'Italia), null = solo dati mondiali
-     * @param string|null $province sigla della provincia di nascita (solo Italia), es. MT
-     * @return array<int, array{name: string, score: float}>
+     * @param string      $triplet  3-letter surname code, e.g. RSS
+     * @param string|null $country  ISO3 code of the country of birth (ITA for Italy), null = world data only
+     * @param int         $limit    maximum number of results
+     * @param string|null $province abbreviation of the province of birth (Italy only), e.g. MT
+     *
+     * @return array<int, array{name: string, score: float}> score = estimated probability, 0..1
+     *
+     * @throws \RuntimeException if the data package is not installed
      */
     public static function surnames(string $triplet, ?string $country = 'ITA', int $limit = 10, ?string $province = null): array
     {
@@ -74,32 +135,55 @@ final class Names
     }
 
     /**
-     * Nomi propri con la tripletta data, più probabili prima.
+     * Returns the given names with the given triplet, most likely first.
      *
-     * @param string|null $gender    M, F o null per entrambi
-     * @param string|null $country   ISO3 del paese di nascita, null = solo dati mondiali
-     * @param int|null    $birthYear pesa meno le statistiche ufficiali se la nascita è anteriore alla loro copertura
-     * @param string|null $province  sigla della provincia di nascita (solo Italia), es. MT
-     * @return array<int, array{name: string, score: float}>
+     * @param string      $triplet   3-letter given name code, e.g. MRA
+     * @param string|null $gender    M, F or null for both
+     * @param string|null $country   ISO3 code of the country of birth, null = world data only
+     * @param int|null    $birthYear official statistics weigh less if the birth predates their coverage
+     * @param int         $limit     maximum number of results
+     * @param string|null $province  abbreviation of the province of birth (Italy only), e.g. MT
+     *
+     * @return array<int, array{name: string, score: float}> score = estimated probability, 0..1
+     *
+     * @throws \RuntimeException if the data package is not installed
      */
     public static function givenNames(string $triplet, ?string $gender = null, ?string $country = 'ITA', ?int $birthYear = null, int $limit = 10, ?string $province = null): array
     {
         return self::suggest('G', strtoupper($triplet), $gender, $country, $birthYear, $limit, $province);
     }
 
+    /**
+     * Scores the names of a triplet by combining the available sources.
+     *
+     * Each source contributes its share of the triplet's counts, multiplied by its weight;
+     * the scores are then normalized so that they sum to 1.
+     *
+     * @param string      $kind      S for surnames, G for given names
+     * @param string      $triplet   3-letter code, uppercase
+     * @param string|null $gender    M, F or null for both (given names only)
+     * @param string|null $country   ISO3 code of the country of birth, null = world data only
+     * @param int|null    $birthYear year of birth, to weigh the official statistics
+     * @param int         $limit     maximum number of results
+     * @param string|null $province  abbreviation of the province of birth (Italy only)
+     *
+     * @return array<int, array{name: string, score: float}>
+     *
+     * @throws \RuntimeException if the data package is not installed
+     */
     private static function suggest(string $kind, string $triplet, ?string $gender, ?string $country, ?int $birthYear, int $limit, ?string $province = null): array
     {
         $country = $country !== null ? strtoupper($country) : null;
         $local = $country !== null ? self::row($country, $kind . $triplet) : [];
         $world = self::row('WLD', $kind . $triplet);
-        // provincia di nascita: stessi pesi del paese, così il dato locale conta quanto quello nazionale
+        // province of birth: same weights as the country, so local data counts as much as national data
         $prov = $country === 'ITA' && $province !== null ? self::row('IT-' . strtoupper($province), $kind . $triplet) : [];
 
-        // fonti: [nome => conteggio] ciascuna, poi pesate per quota nella tripletta
+        // sources: [name => count] each, then weighted by their share within the triplet
         $sources = [];
         $weights = [];
-        $names = [];   // chiave => grafia
-        $sex = [];     // chiave => [maschi, femmine] su tutte le fonti, per filtrare per sesso
+        $names = [];   // key => spelling
+        $sex = [];     // key => [males, females] across all sources, to filter by gender
         $add = function (array $rows, string $src, array $cols) use (&$sources, &$names, &$sex, $kind) {
             foreach ($rows as $f) {
                 $key = preg_replace('/[^A-Z]/', '', CodiceFiscale::transliterate($f[0]));
@@ -126,7 +210,7 @@ final class Names
             'wd' => 1.0,
             'off' => $since !== null && $birthYear !== null && $birthYear < $since ? self::OFFICIAL_WEIGHT_BEFORE : self::OFFICIAL_WEIGHT,
             'pwd' => 1.0,
-            'poff' => self::OFFICIAL_WEIGHT, // open data comunali: residenti di tutte le età
+            'poff' => self::OFFICIAL_WEIGHT, // municipal open data: residents of all ages
             'world' => $local ? self::WORLD_WEIGHT : 1.0,
         ];
 
@@ -145,8 +229,8 @@ final class Names
             }
         }
         if ($gender !== null && $g) {
-            // nome valido per il sesso richiesto se almeno il 10% di chi lo porta è di quel sesso
-            // (scarta gli errori delle fonti, es. poche donne registrate come "Mario")
+            // a name is valid for the requested gender if at least 10% of its bearers are of that gender
+            // (discards source errors, e.g. a few women recorded as "Mario")
             $i = $gender === 'M' ? 0 : 1;
             foreach (array_keys($scores) as $key) {
                 $all = $sex[$key][0] + $sex[$key][1];
@@ -173,7 +257,16 @@ final class Names
         return $out;
     }
 
-    /** @return array<int, string[]> campi di ogni nome della riga $key nel file del paese */
+    /**
+     * Returns the names of a triplet from a scope's data file, loading the file on first use.
+     *
+     * @param string $country scope: WLD, ISO3 country code or IT-<province abbreviation>
+     * @param string $key     kind (S or G) followed by the triplet, e.g. SRSS
+     *
+     * @return array<int, string[]> fields of each name in the $key line (empty if missing)
+     *
+     * @throws \RuntimeException if the data package is not installed
+     */
     private static function row(string $country, string $key): array
     {
         if (!isset(self::$files[$country])) {
@@ -194,7 +287,13 @@ final class Names
         }, explode(';', self::$files[$country][$key]));
     }
 
-    /** @throws \RuntimeException se il pacchetto dati non è installato */
+    /**
+     * Returns the data directory.
+     *
+     * @return string path to the data directory
+     *
+     * @throws \RuntimeException if the data package is not installed
+     */
     private static function dir(): string
     {
         $dir = self::findDir();
@@ -208,9 +307,11 @@ final class Names
     }
 
     /**
-     * Cartella dei dati: quella indicata con setDataDir(), altrimenti il pacchetto installato da Composer,
-     * altrimenti la cartella accanto a questa libreria (vendor/pierdolabs/ in produzione,
-     * libraries/ in sviluppo: in entrambi i casi è ../codice-fiscale-names/data).
+     * Looks for the data directory: the one set with setDataDir(), otherwise the package installed
+     * by Composer, otherwise the directory next to this library (vendor/pierdolabs/ in production,
+     * libraries/ in development: in both cases it is ../codice-fiscale-names/data).
+     *
+     * @return string|null path to the data directory, null if not found
      */
     private static function findDir(): ?string
     {

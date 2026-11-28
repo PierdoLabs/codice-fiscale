@@ -3,30 +3,117 @@
 namespace PierdoLabs\CodiceFiscale;
 
 /**
- * Generazione, validazione e decodifica del codice fiscale delle persone fisiche
- * (DM 23/12/1976). Specifica completa in docs/ALGORITHM.md.
+ * Generation, validation and decoding of the codice fiscale of natural persons
+ * (DM 23/12/1976). Full specification in docs/ALGORITHM.md.
+ *
+ * @package PierdoLabs\CodiceFiscale
+ * @author  Pierdomenico Guarnieri <dev.pierdoguarnieri@gmail.com>
+ *
+ * @see Decoded Data returned by decode().
+ * @see Places Archive used to resolve the place of birth.
+ *
+ * @copyright 2026 Pierdomenico Guarnieri
+ * @license   https://opensource.org/licenses/MIT MIT License
+ * @link      https://github.com/PierdoLabs/codice-fiscale
  */
 final class CodiceFiscale
 {
+    /**
+     * Month letters, January to December.
+     *
+     * @var string
+     */
     public const MONTHS = 'ABCDEHLMPRST';
-    /** Lettere che sostituiscono le cifre 0-9 nei codici omocodici. */
+
+    /**
+     * Letters that replace the digits 0-9 in omocodic codes.
+     *
+     * @var string
+     */
     public const OMOCODIA_LETTERS = 'LMNPQRSTUV';
-    /** Indici (0-based) delle cifre sostituibili, nell'ordine di sostituzione (da destra). */
+
+    /**
+     * Indexes (0-based) of the replaceable digits, in replacement order (from the right).
+     *
+     * @var int[]
+     */
     public const OMOCODIA_POSITIONS = [14, 13, 12, 10, 9, 7, 6];
-    /** Valori dei caratteri in posizione dispari (1ª, 3ª, ...) per A..Z; le cifre 0-9 valgono come A..J. */
+
+    /**
+     * Values of the characters in odd positions (1st, 3rd, ...) for A..Z; digits 0-9 count as A..J.
+     *
+     * @var int[]
+     */
     public const ODD_VALUES = [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23];
 
+    /**
+     * Error: empty code.
+     *
+     * @var string
+     */
     public const ERR_EMPTY = 'EMPTY';
+
+    /**
+     * Error: the code is not 16 characters long.
+     *
+     * @var string
+     */
     public const ERR_LENGTH = 'LENGTH';
+
+    /**
+     * Error: invalid characters for their position.
+     *
+     * @var string
+     */
     public const ERR_FORMAT = 'FORMAT';
+
+    /**
+     * Error: invalid omocodia replacement (letters not replaced from the right).
+     *
+     * @var string
+     */
     public const ERR_OMOCODIA = 'OMOCODIA';
+
+    /**
+     * Error: wrong check character.
+     *
+     * @var string
+     */
     public const ERR_CHECK_CHAR = 'CHECK_CHAR';
+
+    /**
+     * Error: invalid surname code.
+     *
+     * @var string
+     */
     public const ERR_SURNAME = 'SURNAME';
+
+    /**
+     * Error: invalid given name code.
+     *
+     * @var string
+     */
     public const ERR_NAME = 'NAME';
+
+    /**
+     * Error: invalid or future date of birth.
+     *
+     * @var string
+     */
     public const ERR_DATE = 'DATE';
+
+    /**
+     * Error: unknown place of birth code.
+     *
+     * @var string
+     */
     public const ERR_PLACE = 'PLACE';
 
-    /** Messaggi di errore; sovrascrivibili per tradurli (vedi setMessages). */
+    /**
+     * Default error messages; they can be overridden to translate them (see setMessages()).
+     *
+     * @var array<string,string> error code (ERR_*) => message
+     */
     public const MESSAGES = [
         self::ERR_EMPTY => 'Codice fiscale assente',
         self::ERR_LENGTH => 'Il codice fiscale deve essere di 16 caratteri',
@@ -39,10 +126,24 @@ final class CodiceFiscale
         self::ERR_PLACE => 'Codice del luogo di nascita sconosciuto',
     ];
 
+    /**
+     * Overall format of a 16-character code (omocodic letters allowed in the digit positions).
+     *
+     * @var string
+     */
     private const PATTERN = '/^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/';
-    /** Tripletta valida: consonanti, poi vocali, poi X di riempimento. */
+    /**
+     * Valid triplet: consonants, then vowels, then padding X.
+     *
+     * @var string
+     */
     private const TRIPLET = '/^[B-DF-HJ-NP-TV-Z]*[AEIOU]*X*$/';
 
+    /**
+     * Accented and special letters => uppercase ASCII equivalent.
+     *
+     * @var array<string,string>
+     */
     private const TRANSLITERATION = [
         'À' => 'A', 'Á' => 'A', 'Â' => 'A', 'Ã' => 'A', 'Ä' => 'A', 'Å' => 'A', 'Ā' => 'A', 'Ă' => 'A', 'Ą' => 'A', 'Æ' => 'AE',
         'à' => 'A', 'á' => 'A', 'â' => 'A', 'ã' => 'A', 'ä' => 'A', 'å' => 'A', 'ā' => 'A', 'ă' => 'A', 'ą' => 'A', 'æ' => 'AE',
@@ -60,22 +161,36 @@ final class CodiceFiscale
         'Ý' => 'Y', 'Ÿ' => 'Y', 'ý' => 'Y', 'ÿ' => 'Y', 'Ź' => 'Z', 'Ż' => 'Z', 'Ž' => 'Z', 'ź' => 'Z', 'ż' => 'Z', 'ž' => 'Z',
     ];
 
-    /** @var callable|null fn(string $code, \DateTimeImmutable $birthDate): bool */
+    /**
+     * Custom place validator set with setPlaceValidator(): receives the cadastral code
+     * and the date of birth, returns whether the code is valid.
+     *
+     * @var (callable(string, \DateTimeImmutable): bool)|null
+     */
     private static $placeValidator;
-    /** @var array<string,string> */
-    private static $messages = self::MESSAGES;
-
-    // ------------------------------------------------------------------ generazione
 
     /**
-     * Genera il codice fiscale.
+     * Current error messages.
      *
-     * @param \DateTimeInterface|string $birthDate data o stringa Y-m-d
-     * @param string                    $gender    M o F
-     * @param string                    $place     codice catastale (H501, Z112) oppure denominazione del comune/stato estero
-     * @param string|null               $province  sigla provincia per disambiguare comuni omonimi ('EE' = solo stati esteri)
+     * @var array<string,string> error code (ERR_*) => message
+     */
+    private static $messages = self::MESSAGES;
+
+    // ------------------------------------------------------------------ generation
+
+    /**
+     * Generates the codice fiscale.
      *
-     * @throws \InvalidArgumentException dati non validi, luogo sconosciuto o ambiguo
+     * @param string                    $surname   surname (accents and non-letters are handled)
+     * @param string                    $name      given name(s)
+     * @param \DateTimeInterface|string $birthDate date, or Y-m-d string
+     * @param string                    $gender    M or F
+     * @param string                    $place     cadastral code (H501, Z112) or name of the municipality/foreign country
+     * @param string|null               $province  province abbreviation to disambiguate homonymous municipalities ('EE' = foreign countries only)
+     *
+     * @return string the 16-character code
+     *
+     * @throws \InvalidArgumentException invalid data, unknown or ambiguous place
      */
     public static function generate(string $surname, string $name, $birthDate, string $gender, string $place, ?string $province = null): string
     {
@@ -98,14 +213,26 @@ final class CodiceFiscale
         return $code . self::checkChar($code);
     }
 
-    /** Codice di 3 lettere del cognome. */
+    /**
+     * Returns the 3-letter surname code.
+     *
+     * @param string $surname surname
+     *
+     * @return string consonants, then vowels, then padding X
+     */
     public static function surnameCode(string $surname): string
     {
         $s = self::letters($surname);
         return substr(self::consonants($s) . self::vowels($s) . 'XXX', 0, 3);
     }
 
-    /** Codice di 3 lettere del nome (1ª, 3ª e 4ª consonante se le consonanti sono almeno 4). */
+    /**
+     * Returns the 3-letter given name code (1st, 3rd and 4th consonant if there are at least 4 consonants).
+     *
+     * @param string $name given name(s)
+     *
+     * @return string the 3-letter code
+     */
     public static function nameCode(string $name): string
     {
         $s = self::letters($name);
@@ -116,7 +243,13 @@ final class CodiceFiscale
         return substr($c . self::vowels($s) . 'XXX', 0, 3);
     }
 
-    /** Carattere di controllo calcolato sui primi 15 caratteri (anche omocodici). */
+    /**
+     * Computes the check character on the first 15 characters (omocodic ones too).
+     *
+     * @param string $code15 code of at least 15 characters, uppercase; characters after the 15th are ignored
+     *
+     * @return string the check character, A..Z
+     */
     public static function checkChar(string $code15): string
     {
         $sum = 0;
@@ -129,9 +262,11 @@ final class CodiceFiscale
     }
 
     /**
-     * Le 7 varianti omocodiche (livello 1..7) di un codice valido.
+     * Returns the 7 omocodic variants (level 1..7) of a valid code.
      *
-     * @return string[]
+     * @param string $code valid code, omocodic or not
+     *
+     * @return string[] the variants, from level 1 to level 7
      */
     public static function omocodes(string $code): array
     {
@@ -144,13 +279,15 @@ final class CodiceFiscale
         return $out;
     }
 
-    // ------------------------------------------------------------------ validazione
+    // ------------------------------------------------------------------ validation
 
     /**
-     * Valida il codice e restituisce gli errori [codice => messaggio]; array vuoto = valido.
+     * Validates the code and returns the errors; an empty array means the code is valid.
      *
-     * @param \DateTimeInterface|null $today data di riferimento per dedurre il secolo (default: oggi)
-     * @return array<string,string>
+     * @param string                  $code  code to validate (case and surrounding spaces are ignored)
+     * @param \DateTimeInterface|null $today reference date to infer the century (default: today)
+     *
+     * @return array<string,string> error code (ERR_*) => message
      */
     public static function validate(string $code, ?\DateTimeInterface $today = null): array
     {
@@ -162,17 +299,30 @@ final class CodiceFiscale
         return $out;
     }
 
+    /**
+     * Tells whether the code is valid.
+     *
+     * @param string                  $code  code to validate (case and surrounding spaces are ignored)
+     * @param \DateTimeInterface|null $today reference date to infer the century (default: today)
+     *
+     * @return bool true if the code is valid
+     */
     public static function isValid(string $code, ?\DateTimeInterface $today = null): bool
     {
         return !self::analyze($code, $today)[0];
     }
 
-    // ------------------------------------------------------------------ decodifica
+    // ------------------------------------------------------------------ decoding
 
     /**
-     * Decodifica un codice fiscale valido.
+     * Decodes a valid codice fiscale.
      *
-     * @throws InvalidCodiceFiscaleException se il codice non è valido
+     * @param string                  $code  code to decode (case and surrounding spaces are ignored)
+     * @param \DateTimeInterface|null $today reference date to infer the century (default: today)
+     *
+     * @return Decoded the extracted data
+     *
+     * @throws InvalidCodiceFiscaleException if the code is not valid
      */
     public static function decode(string $code, ?\DateTimeInterface $today = null): Decoded
     {
@@ -188,7 +338,14 @@ final class CodiceFiscale
     }
 
     /**
-     * Verifica se cognome e nome sono compatibili col codice (il CF non permette di ricostruirli).
+     * Checks whether surname and given name are compatible with the code
+     * (the codice fiscale does not allow them to be reconstructed).
+     *
+     * @param string $code    codice fiscale
+     * @param string $surname surname
+     * @param string $name    given name(s)
+     *
+     * @return bool true if the first 6 characters match the surname and name codes
      */
     public static function matchesName(string $code, string $surname, string $name): bool
     {
@@ -199,22 +356,30 @@ final class CodiceFiscale
     }
 
     /**
-     * Cognomi e nomi compatibili col codice, dal più probabile, secondo il dizionario del pacchetto
-     * pierdolabs/codice-fiscale-names (da installare a parte)
-     * (Wikidata + statistiche ufficiali). È una stima statistica: il codice non contiene nome e cognome.
-     * I nomi sono filtrati per il sesso del codice e pesati sul paese di nascita e, per i nati in Italia,
-     * sulla provincia di nascita (il codice di un nato all'estero indica solo lo stato).
+     * Returns the surnames and given names compatible with the code, most likely first, according
+     * to the dictionary of the pierdolabs/codice-fiscale-names package (to be installed separately)
+     * (Wikidata + official statistics). It is a statistical estimate: the code does not contain
+     * name and surname. Given names are filtered by the gender in the code and weighted on the
+     * country of birth and, for people born in Italy, on the province of birth (the code of a
+     * person born abroad only indicates the country).
+     *
+     * @param string                  $code  valid codice fiscale
+     * @param int                     $limit maximum number of surnames and of given names
+     * @param \DateTimeInterface|null $today reference date to infer the century (default: today)
      *
      * @return array{surnames: array<int, array{name: string, score: float}>, names: array<int, array{name: string, score: float}>}
      *
-     * @throws InvalidCodiceFiscaleException se il codice non è valido
+     * @throws InvalidCodiceFiscaleException if the code is not valid
+     * @throws \RuntimeException             if the names data package is not installed
+     *
+     * @see Names Dictionary used to score the names.
      */
     public static function suggestNames(string $code, int $limit = 10, ?\DateTimeInterface $today = null): array
     {
         $d = self::decode($code, $today);
-        // paese di nascita: Italia, oppure lo stato estero (codice ISO3 dall'archivio luoghi); se sconosciuto, dati mondiali
+        // country of birth: Italy, or the foreign country (ISO3 code from the places archive); if unknown, world data
         $country = $d->isForeignBorn() ? ($d->place->iso3 ?? null) : 'ITA';
-        // provincia: quella attuale del comune, come nel dizionario (es. un nato a Bolzano nel 1925, allora TN, conta per BZ)
+        // province: the municipality's current one, as in the dictionary (e.g. someone born in Bolzano in 1925, then TN, counts for BZ)
         $current = $country === 'ITA' ? Places::byCode($d->placeCode) : null;
         $province = $current !== null ? $current->province : null;
         return [
@@ -223,34 +388,56 @@ final class CodiceFiscale
         ];
     }
 
-    // ------------------------------------------------------------------ configurazione
+    // ------------------------------------------------------------------ configuration
 
     /**
-     * Validatore personalizzato del codice catastale (es. lookup sul proprio DB).
-     * Se impostato sostituisce il controllo sull'archivio incluso. null per rimuoverlo.
+     * Sets a custom cadastral code validator (e.g. a lookup on your own database).
      *
-     * @param callable|null $validator fn(string $code, \DateTimeImmutable $birthDate): bool
+     * When set, it replaces the check against the bundled archive.
+     *
+     * @param (callable(string, \DateTimeImmutable): bool)|null $validator receives the cadastral code and the date of birth,
+     *                                                            returns whether the code is valid; null to remove it
+     *
+     * @return void
      */
     public static function setPlaceValidator(?callable $validator): void
     {
         self::$placeValidator = $validator;
     }
 
-    /** Sostituisce i messaggi di errore (es. traduzioni). Chiavi = costanti ERR_*. */
+    /**
+     * Replaces the error messages (e.g. translations); missing keys keep the default message.
+     *
+     * @param array<string,string> $messages error code (ERR_*) => message
+     *
+     * @return void
+     */
     public static function setMessages(array $messages): void
     {
         self::$messages = $messages + self::MESSAGES;
     }
 
-    // ------------------------------------------------------------------ utilità
+    // ------------------------------------------------------------------ utilities
 
-    /** Maiuscolo, senza spazi ai lati. */
+    /**
+     * Normalizes a code: uppercase, without surrounding spaces.
+     *
+     * @param string $code code to normalize
+     *
+     * @return string normalized code
+     */
     public static function normalize(string $code): string
     {
         return strtoupper(trim($code));
     }
 
-    /** Codice non omocodico: lettere omocodiche riportate a cifre e carattere di controllo ricalcolato. */
+    /**
+     * Returns the non-omocodic code: omocodic letters turned back into digits and check character recomputed.
+     *
+     * @param string $code code, omocodic or not
+     *
+     * @return string normalized non-omocodic code
+     */
     public static function baseCode(string $code): string
     {
         $c = self::normalize($code);
@@ -264,21 +451,32 @@ final class CodiceFiscale
                 }
             }
         }
-        // il carattere di controllo va ricalcolato, altrimenti il codice base non sarebbe valido
+        // the check character must be recomputed, otherwise the base code would not be valid
         if ($changed && strlen($c) === 16 && preg_match('/^[A-Z0-9]{15}/', $c)) {
             $c[15] = self::checkChar($c);
         }
         return $c;
     }
 
-    /** Maiuscolo e lettere accentate convertite in ASCII (À -> A, ß -> SS). */
+    /**
+     * Converts to uppercase, with accented letters turned into ASCII (À -> A, ß -> SS).
+     *
+     * @param string $text UTF-8 text
+     *
+     * @return string transliterated uppercase text
+     */
     public static function transliterate(string $text): string
     {
         return strtoupper(strtr($text, self::TRANSLITERATION));
     }
 
     /**
-     * @return array{0: string[], 1: Decoded|null}
+     * Validates and decodes the code in a single pass.
+     *
+     * @param string                  $code  code to analyze
+     * @param \DateTimeInterface|null $today reference date to infer the century (default: today)
+     *
+     * @return array{0: string[], 1: Decoded|null} error codes (ERR_*), and the decoded data if there are no errors
      */
     private static function analyze(string $code, ?\DateTimeInterface $today): array
     {
@@ -352,8 +550,16 @@ final class CodiceFiscale
     }
 
     /**
-     * Data di nascita dal codice (già senza omocodia). L'anno a 2 cifre viene attribuito
-     * al secolo più recente non futuro; se il luogo non esisteva in quel secolo si prova il precedente.
+     * Extracts the date of birth from the code (already without omocodia).
+     *
+     * The 2-digit year is assigned to the most recent non-future century; if the place
+     * did not exist in that century, the previous one is tried.
+     *
+     * @param string             $base      non-omocodic code
+     * @param string             $placeCode cadastral code of the place of birth
+     * @param \DateTimeInterface $today     reference date
+     *
+     * @return \DateTimeImmutable|null null if the date is invalid or in the future
      */
     private static function birthDate(string $base, string $placeCode, \DateTimeInterface $today): ?\DateTimeImmutable
     {
@@ -385,6 +591,17 @@ final class CodiceFiscale
         return $candidates[0];
     }
 
+    /**
+     * Resolves the place of birth from a cadastral code or a name.
+     *
+     * @param string             $place    cadastral code or name of the municipality/foreign country
+     * @param string|null        $province province abbreviation, 'EE' = foreign countries only
+     * @param \DateTimeImmutable $date     date of birth
+     *
+     * @return Place the resolved place
+     *
+     * @throws \InvalidArgumentException if the place is unknown or ambiguous
+     */
     private static function resolvePlace(string $place, ?string $province, \DateTimeImmutable $date): Place
     {
         $place = trim($place);
@@ -400,7 +617,7 @@ final class CodiceFiscale
             throw new \InvalidArgumentException("Luogo di nascita non trovato: $place" . ($province ? " ($province)" : ''));
         }
         if (count($found) > 1) {
-            // stesso nome per uno stato cessato e uno attivo (es. GEORGIA Z136/Z254): vince l'attivo
+            // same name for a former and an active country (e.g. GEORGIA Z136/Z254): the active one wins
             $active = array_values(array_filter($found, function (Place $p) {
                 return $p->isForeign() && $p->isActive();
             }));
@@ -417,7 +634,15 @@ final class CodiceFiscale
         return $found[0];
     }
 
-    /** @param \DateTimeInterface|string $date */
+    /**
+     * Converts a date or a Y-m-d string to a DateTimeImmutable at midnight.
+     *
+     * @param \DateTimeInterface|string $date date, or Y-m-d string
+     *
+     * @return \DateTimeImmutable the date, without time
+     *
+     * @throws \InvalidArgumentException if the string is not a valid Y-m-d date
+     */
     private static function toDate($date): \DateTimeImmutable
     {
         if ($date instanceof \DateTimeInterface) {
@@ -430,16 +655,37 @@ final class CodiceFiscale
         return $d;
     }
 
+    /**
+     * Keeps only the letters, transliterated to uppercase ASCII.
+     *
+     * @param string $s text
+     *
+     * @return string letters A..Z
+     */
     private static function letters(string $s): string
     {
         return preg_replace('/[^A-Z]/', '', self::transliterate($s));
     }
 
+    /**
+     * Keeps only the consonants.
+     *
+     * @param string $s uppercase letters
+     *
+     * @return string consonants, in order
+     */
     private static function consonants(string $s): string
     {
         return preg_replace('/[AEIOU]/', '', $s);
     }
 
+    /**
+     * Keeps only the vowels.
+     *
+     * @param string $s uppercase letters
+     *
+     * @return string vowels, in order
+     */
     private static function vowels(string $s): string
     {
         return preg_replace('/[^AEIOU]/', '', $s);

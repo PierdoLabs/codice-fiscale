@@ -3,40 +3,113 @@
 namespace PierdoLabs\CodiceFiscale;
 
 /**
- * Dati estratti da un codice fiscale valido.
- * Nome e cognome NON sono ricostruibili: si ottengono solo i rispettivi codici di 3 lettere.
+ * Data extracted from a valid codice fiscale.
+ *
+ * Name and surname CANNOT be reconstructed: only their 3-letter codes are available
+ * (see CodiceFiscale::suggestNames() for a statistical guess).
+ *
+ * @package PierdoLabs\CodiceFiscale
+ * @author  Pierdomenico Guarnieri <dev.pierdoguarnieri@gmail.com>
+ *
+ * @see CodiceFiscale::decode() Method that returns this object.
+ *
+ * @copyright 2026 Pierdomenico Guarnieri
+ * @license   https://opensource.org/licenses/MIT MIT License
+ * @link      https://github.com/PierdoLabs/codice-fiscale
  */
 final class Decoded
 {
-    /** @var string Codice normalizzato (maiuscolo) così come fornito */
+    /**
+     * Normalized (uppercase) code, as provided.
+     *
+     * @var string
+     */
     public $code;
-    /** @var string Codice non omocodico (cifre originali, carattere di controllo ricalcolato) */
+
+    /**
+     * Non-omocodic code (original digits restored, check character recomputed).
+     *
+     * @var string
+     */
     public $baseCode;
-    /** @var string Es. RSS */
+
+    /**
+     * Surname code, e.g. RSS.
+     *
+     * @var string
+     */
     public $surnameCode;
-    /** @var string Es. MRA */
+
+    /**
+     * Given name code, e.g. MRA.
+     *
+     * @var string
+     */
     public $nameCode;
-    /** @var string M o F */
+
+    /**
+     * Gender: M or F.
+     *
+     * @var string
+     */
     public $gender;
-    /** @var \DateTimeImmutable */
+
+    /**
+     * Date of birth.
+     *
+     * @var \DateTimeImmutable
+     */
     public $birthDate;
-    /** @var string Codice catastale del luogo di nascita */
+
+    /**
+     * Cadastral (Belfiore) code of the place of birth.
+     *
+     * @var string
+     */
     public $placeCode;
-    /** @var Place|null null solo se il codice è stato accettato da un validatore personalizzato ma non è nell'archivio */
+
+    /**
+     * Place of birth; null only if the code was accepted by a custom place validator
+     * but is not in the bundled archive.
+     *
+     * @var Place|null
+     */
     public $place;
-    /** @var int 0 = nessuna omocodia, 1..7 = numero di cifre sostituite */
+
+    /**
+     * Omocodia level: 0 = no omocodia, 1..7 = number of digits replaced by letters.
+     *
+     * @var int
+     */
     public $omocodiaLevel;
 
+    /**
+     * Tells whether the person was born abroad (cadastral code starting with Z).
+     *
+     * @return bool true if born in a foreign country
+     */
     public function isForeignBorn(): bool
     {
         return $this->placeCode[0] === 'Z';
     }
 
+    /**
+     * Returns the age in completed years.
+     *
+     * @param \DateTimeInterface|null $at reference date (default: today)
+     *
+     * @return int age in years at the reference date
+     */
     public function age(?\DateTimeInterface $at = null): int
     {
         return $this->birthDate->diff($at ?? new \DateTimeImmutable('today'))->y;
     }
 
+    /**
+     * Exports the decoded data as an array (dates as Y-m-d strings), e.g. for JSON encoding.
+     *
+     * @return array<string,mixed>
+     */
     public function toArray(): array
     {
         return [

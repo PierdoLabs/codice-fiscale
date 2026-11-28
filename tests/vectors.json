@@ -1,0 +1,57 @@
+{
+    "_comment": "Vettori di test language-agnostic: ogni port della libreria deve superarli. today = data di riferimento per dedurre il secolo.",
+    "today": "2026-11-27",
+    "generate": [
+        {"surname": "Rossi", "name": "Mario", "birthDate": "1980-01-01", "gender": "M", "place": "Roma", "province": null, "expected": "RSSMRA80A01H501U"},
+        {"surname": "Moretti", "name": "Matteo", "birthDate": "1925-04-09", "gender": "M", "place": "F205", "province": null, "expected": "MRTMTT25D09F205Z"},
+        {"surname": "Rossi", "name": "Laura", "birthDate": "1980-01-01", "gender": "F", "place": "roma", "province": "RM", "expected": "RSSLRA80A41H501X"},
+        {"surname": "D'Angelo", "name": "Gianfranco", "birthDate": "1965-12-31", "gender": "M", "place": "Bolzano", "province": "BZ", "expected": "DNGGFR65T31A952J"},
+        {"surname": "Müller", "name": "Anna", "birthDate": "1990-05-20", "gender": "F", "place": "Germania", "province": null, "expected": "MLLNNA90E60Z112E"},
+        {"surname": "Ivanov", "name": "Ivan", "birthDate": "1985-03-10", "gender": "M", "place": "URSS", "province": null, "expected": "VNVVNI85C10Z135Y"},
+        {"surname": "Bianchi", "name": "Luca", "birthDate": "1920-06-01", "gender": "M", "place": "Abano", "province": "PD", "expected": "BNCLCU20H01A001Z"},
+        {"surname": "Bianchi", "name": "Luca", "birthDate": "1925-06-01", "gender": "M", "place": "Acqualunga", "province": "BS", "expected": "BNCLCU25H01A036W"},
+        {"surname": "Fo", "name": "Ea", "birthDate": "2001-07-06", "gender": "F", "place": "H501", "province": null, "expected": "FOXEAX01L46H501V"}
+    ],
+    "valid": [
+        {"code": "RSSMRA80A01H501U", "gender": "M", "birthDate": "1980-01-01", "placeCode": "H501", "placeName": "ROMA", "province": "RM", "omocodiaLevel": 0},
+        {"code": "rssmra80a01h501u", "gender": "M", "birthDate": "1980-01-01", "placeCode": "H501", "placeName": "ROMA", "province": "RM", "omocodiaLevel": 0},
+        {"code": "RSSLRA80A41H501X", "gender": "F", "birthDate": "1980-01-01", "placeCode": "H501", "placeName": "ROMA", "province": "RM", "omocodiaLevel": 0},
+        {"code": "DLCFNC01L46H50MJ", "gender": "F", "birthDate": "2001-07-06", "placeCode": "H501", "placeName": "ROMA", "province": "RM", "omocodiaLevel": 1},
+        {"code": "LRNCSTVQBLUFMLQL", "gender": "M", "birthDate": "1994-02-08", "placeCode": "F104", "placeName": "MELFI", "province": "PZ", "omocodiaLevel": 7},
+        {"code": "LMRBHM74A01Z3PLX", "gender": "M", "birthDate": "1974-01-01", "placeCode": "Z330", "placeName": "MAROCCO", "province": null, "omocodiaLevel": 2},
+        {"code": "VNVVNI85C10Z135Y", "gender": "M", "birthDate": "1985-03-10", "placeCode": "Z135", "placeName": "UNIONE REPUBBLICHE SOCIALISTE SOVIETICHE", "province": null, "omocodiaLevel": 0},
+        {"code": "BNCLCU20H01A001Z", "gender": "M", "birthDate": "2020-06-01", "placeCode": "A001", "placeName": "ABANO TERME", "province": "PD", "omocodiaLevel": 0},
+        {"code": "BNCLCU25H01A036W", "gender": "M", "birthDate": "1925-06-01", "placeCode": "A036", "placeName": "ACQUALUNGA", "province": "BS", "omocodiaLevel": 0}
+    ],
+    "invalid": [
+        {"code": "", "errors": ["EMPTY"]},
+        {"code": "RSSMRA80A01H501", "errors": ["LENGTH"]},
+        {"code": "RSSMRA80A01H501U1", "errors": ["LENGTH"]},
+        {"code": "RSSMRA80Z01H501U", "errors": ["FORMAT"]},
+        {"code": "RSSMRA80A01H5O1U", "errors": ["FORMAT"]},
+        {"code": "RSSMRA80A01H501X", "errors": ["CHECK_CHAR"]},
+        {"code": "RSSMRA8NA01H501U", "errors": ["OMOCODIA", "CHECK_CHAR"]},
+        {"code": "AXAMRA80A01H501H", "errors": ["SURNAME"]},
+        {"code": "RSSAXA80A01H501Z", "errors": ["NAME"]},
+        {"code": "RSSMRA80B30H501X", "errors": ["DATE"]},
+        {"code": "RSSMRA85B29A056W", "errors": ["DATE"]},
+        {"code": "RSSMRA80A32H501C", "errors": ["DATE"]},
+        {"code": "RSSMRA80A01Z999Y", "errors": ["PLACE"]}
+    ],
+    "omocodes": {
+        "code": "RSSMRA80A01H501U",
+        "expected": ["RSSMRA80A01H50MM", "RSSMRA80A01H5LMX", "RSSMRA80A01HRLMS", "RSSMRA80A0MHRLMK", "RSSMRA80ALMHRLMV", "RSSMRA8LALMHRLMG", "RSSMRAULALMHRLMD"]
+    },
+    "names": [
+        {"input": "Rossi", "expected": "RSS", "kind": "surname"},
+        {"input": "Fo", "expected": "FOX", "kind": "surname"},
+        {"input": "D'Annunzio", "expected": "DNN", "kind": "surname"},
+        {"input": "De Santis", "expected": "DSN", "kind": "surname"},
+        {"input": "Ai", "expected": "AIX", "kind": "surname"},
+        {"input": "Gianfranco", "expected": "GFR", "kind": "name"},
+        {"input": "Mario", "expected": "MRA", "kind": "name"},
+        {"input": "Luca", "expected": "LCU", "kind": "name"},
+        {"input": "José", "expected": "JSO", "kind": "name"},
+        {"input": "Niccolò", "expected": "NCL", "kind": "name"}
+    ]
+}

@@ -1,0 +1,44 @@
+{
+    "name": "pierdolabs/codice-fiscale",
+    "description": "Generazione, validazione e decodifica del codice fiscale italiano, con archivio storico di comuni e stati esteri. PHP puro, zero dipendenze.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["codice fiscale", "codicefiscale", "fiscal code", "italia", "belfiore", "comuni", "validation", "generation"],
+    "authors": [
+        {
+            "name": "Pierdomenico Guarnieri"
+        }
+    ],
+    "require": {
+        "php": ">=7.4",
+        "ext-ctype": "*",
+        "ext-json": "*"
+    },
+    "suggest": {
+        "pierdolabs/codice-fiscale-names": "Dizionario di nomi e cognomi (~24 MB) necessario per CodiceFiscale::suggestNames()"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6 || ^10.5 || ^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "PierdoLabs\\CodiceFiscale\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PierdoLabs\\CodiceFiscale\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "update-data": "php bin/update-data.php",
+        "build-names": "php -d memory_limit=4G bin/build-names.php",
+        "bench": "php benchmark/benchmark.php",
+        "examples": "php examples/esempi.php"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}

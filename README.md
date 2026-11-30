@@ -4,7 +4,7 @@
 
 A library to **generate, validate and decode** the Italian fiscal code (*codice fiscale*) of natural persons. It works for people born in Italy and for people born abroad.
 
-- Pure PHP, from **7.4 on**, with no dependencies. It works with Laravel, Yii2, Symfony, CodeIgniter, Slim or plain PHP.
+- Pure PHP, from **7.3 on**, with no dependencies. It works with Laravel, Yii2, Symfony, CodeIgniter, Slim or plain PHP.
 - It includes the **ANPR historical register**: ~9,850 cadastral codes of Italian municipalities, including those that were abolished or renamed, with their validity periods. On top of that, ~220 foreign states, including former ones such as the USSR, Yugoslavia, Czechoslovakia and East Germany.
 - It handles *omocodia* strictly (DM 23/12/1976), the century of birth, accented names and municipalities with the same name.
 - It is easy to port to other languages: the specification is in [docs/ALGORITHM.md](docs/ALGORITHM.md), the data is JSON and the test vectors, shared between implementations, are in [tests/vectors.json](tests/vectors.json).

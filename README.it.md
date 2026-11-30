@@ -4,7 +4,7 @@
 
 Libreria per **generare, validare e decodificare** il codice fiscale italiano delle persone fisiche. Funziona con chi è nato in Italia e con chi è nato all'estero.
 
-- PHP puro, dalla versione **7.4 in poi**, senza dipendenze. Funziona con Laravel, Yii2, Symfony, CodeIgniter, Slim o con PHP senza framework.
+- PHP puro, dalla versione **7.3 in poi**, senza dipendenze. Funziona con Laravel, Yii2, Symfony, CodeIgniter, Slim o con PHP senza framework.
 - Include l'**archivio storico ANPR**: ~9.850 codici catastali di comuni, compresi i soppressi e i rinominati, con i periodi di validità. A questi si aggiungono ~220 stati esteri, compresi i cessati come URSS, Jugoslavia, Cecoslovacchia e DDR.
 - Gestisce l'omocodia in modo rigoroso (DM 23/12/1976), il secolo di nascita, i nomi accentati e i comuni omonimi.
 - Si porta facilmente in altri linguaggi: la specifica è in [docs/ALGORITHM.it.md](docs/ALGORITHM.it.md), i dati sono in JSON e i vettori di test, condivisi fra le versioni, sono in [tests/vectors.json](tests/vectors.json).

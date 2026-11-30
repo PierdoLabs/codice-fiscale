@@ -15,7 +15,7 @@
         "source": "https://github.com/PierdoLabs/codice-fiscale"
     },
     "require": {
-        "php": ">=7.4",
+        "php": ">=7.3",
         "ext-ctype": "*",
         "ext-json": "*"
     },

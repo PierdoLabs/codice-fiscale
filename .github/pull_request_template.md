@@ -11,7 +11,7 @@ IT: Puoi scrivere in italiano o in inglese. Usa solo dati inventati, mai dati pe
 ## Checklist
 
 - [ ] `composer test` passes / passa
-- [ ] Compatible with PHP 7.4 / Compatibile con PHP 7.4
+- [ ] Compatible with PHP 7.3 / Compatibile con PHP 7.3
 - [ ] Tests added for the change (for a bug fix: a test that fails without it) / Test aggiunti per la modifica (per un bug: un test che fallisce senza la correzione)
 - [ ] `README.md` and `README.it.md` updated, if behaviour or API changed / `README.md` e `README.it.md` aggiornati, se cambiano comportamento o API
 - [ ] `docs/ALGORITHM.md`, `docs/ALGORITHM.it.md` and `tests/vectors.json` updated, if the algorithm changed / `docs/ALGORITHM.md`, `docs/ALGORITHM.it.md` e `tests/vectors.json` aggiornati, se cambia l'algoritmo

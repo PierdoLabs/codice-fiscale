@@ -6,6 +6,12 @@ Tutte le modifiche rilevanti sono elencate qui, in inglese e in italiano. Il for
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-11-30
+
+### Changed / Modificato
+
+- Minimum PHP version lowered from 7.4 to 7.3: the code never needed 7.4, and all tests pass on PHP 7.3.33 with PHPUnit 9.6. The CI now runs on PHP 7.3 too. / Versione minima di PHP abbassata da 7.4 a 7.3: il codice non ha mai richiesto la 7.4 e tutti i test passano su PHP 7.3.33 con PHPUnit 9.6. Ora la CI gira anche su PHP 7.3.
+
 ## [1.0.2] - 2026-11-28
 
 ### Added / Aggiunto
@@ -36,7 +42,8 @@ Tutte le modifiche rilevanti sono elencate qui, in inglese e in italiano. Il for
 
 - First release: generation, validation and decoding of the fiscal code, including people born abroad, with the ANPR historical register of municipalities and foreign states, strict omocodia handling and `suggestNames()`. / Prima versione: generazione, validazione e decodifica del codice fiscale, anche per i nati all'estero, con l'archivio storico ANPR di comuni e stati esteri, gestione rigorosa dell'omocodia e `suggestNames()`.
 
-[Unreleased]: https://github.com/PierdoLabs/codice-fiscale/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/PierdoLabs/codice-fiscale/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/PierdoLabs/codice-fiscale/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/PierdoLabs/codice-fiscale/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/PierdoLabs/codice-fiscale/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/PierdoLabs/codice-fiscale/releases/tag/v1.0.0

@@ -33,7 +33,7 @@ composer update-data  # downloads ANPR and rebuilds data/places.json (needs ext-
 
 ### Rules for code
 
-- **PHP 7.4 compatibility.** Don't use features added later: `enum`, `readonly`, `match`, named arguments, union types, `str_contains()` and similar. Untyped public properties are documented with `@var`. The CI runs the tests on every PHP version from 7.4 to 8.5.
+- **PHP 7.3 compatibility.** Don't use features added later: typed properties, arrow functions, `??=`, `enum`, `readonly`, `match`, named arguments, union types, `str_contains()` and similar. Untyped public properties are documented with `@var`. The CI runs the tests on every PHP version from 7.3 to 8.5.
 - **No runtime dependencies.** Development dependencies (such as PHPUnit) are fine.
 - **Keep it minimal.** Static API, no interfaces with a single implementation, no framework adapters inside the library (framework examples go in the README).
 - **Every bug fix comes with a test** that fails without the fix. Tests that depend on the date must pass a reference date (`$today`), so they do not change over time.
@@ -87,7 +87,7 @@ composer update-data  # scarica ANPR e rigenera data/places.json (serve ext-zip)
 
 ### Regole per il codice
 
-- **Compatibilità con PHP 7.4.** Non usare funzionalità arrivate dopo: `enum`, `readonly`, `match`, named arguments, union types, `str_contains()` e simili. Le proprietà pubbliche senza tipo si documentano con `@var`. La CI esegue i test su tutte le versioni di PHP dalla 7.4 alla 8.5.
+- **Compatibilità con PHP 7.3.** Non usare funzionalità arrivate dopo: proprietà tipizzate, arrow function, `??=`, `enum`, `readonly`, `match`, named arguments, union types, `str_contains()` e simili. Le proprietà pubbliche senza tipo si documentano con `@var`. La CI esegue i test su tutte le versioni di PHP dalla 7.3 alla 8.5.
 - **Nessuna dipendenza a runtime.** Le dipendenze di sviluppo (come PHPUnit) vanno bene.
 - **Il minimo indispensabile.** API statica, niente interfacce con una sola implementazione, niente adapter per framework dentro la libreria (gli esempi per i framework stanno nel README).
 - **Ogni correzione ha il suo test**, che fallisce senza la correzione. I test che dipendono dalla data devono passare una data di riferimento (`$today`), così non cambiano col passare del tempo.
